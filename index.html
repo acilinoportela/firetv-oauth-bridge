@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="color-scheme" content="dark">
+  <title>Fire TV Drive — Ponte de Autenticação OAuth</title>
+  <style>
+    :root {
+      --bg: #0D1117;
+      --surface: #161B22;
+      --surface-elevated: #21262D;
+      --accent: #FF9900;
+      --on-accent: #0D1117;
+      --text-primary: #F0F6FC;
+      --text-secondary: #B1BAC4;
+      --text-muted: #8B949E;
+      --border: #30363D;
+      --success: #3FB950;
+      --success-bg: rgba(63, 185, 80, 0.14);
+      --warning: #D29922;
+      --warning-bg: rgba(210, 153, 34, 0.14);
+      --error: #F85149;
+      --error-bg: rgba(248, 81, 73, 0.14);
+      --info: #58A6FF;
+      --info-bg: rgba(88, 166, 255, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 24px 16px 40px;
+    }
+
+    .brand-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--surface-elevated);
+      border: 1.5px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-icon svg {
+      width: 22px;
+      height: 22px;
+      fill: var(--accent);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-subtitle {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .status-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .status-redirecting {
+      background: var(--info-bg);
+      border: 1px solid rgba(88, 166, 255, 0.4);
+      color: var(--text-primary);
+    }
+
+    .status-error {
+      background: var(--error-bg);
+      border: 1px solid rgba(248, 81, 73, 0.45);
+      color: #FFDCD7;
+    }
+
+    .status-standby {
+      background: var(--success-bg);
+      border: 1px solid rgba(63, 185, 80, 0.4);
+      color: var(--text-primary);
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(88, 166, 255, 0.3);
+      border-top-color: var(--info);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    h2 {
+      margin: 0 0 8px;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    p {
+      margin: 0 0 12px;
+      color: var(--text-secondary);
+      font-size: 0.93rem;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 18px 0;
+    }
+
+    .step-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .code-box {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      word-break: break-all;
+      user-select: all;
+      -webkit-user-select: all;
+      margin-bottom: 12px;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+
+    .btn-secondary {
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      border: 1.5px solid var(--border);
+      margin-top: 10px;
+    }
+
+    .btn-link-lan {
+      background: var(--surface-elevated);
+      color: var(--info);
+      border: 1.5px solid rgba(88, 166, 255, 0.45);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.94rem;
+      word-break: break-all;
+    }
+
+    .copy-feedback {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      background: var(--success-bg);
+      border: 1px solid rgba(63, 185, 80, 0.45);
+      color: #7EE787;
+    }
+
+    .copy-feedback.is-warning {
+      background: var(--warning-bg);
+      border-color: rgba(210, 153, 34, 0.45);
+      color: #E3B341;
+    }
+
+    .detail-pill {
+      display: block;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      word-break: break-word;
+    }
+
+    .security-footer {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="brand-header">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title">Fire TV Drive</h1>
+        <p class="brand-subtitle">Ponte HTTPS OAuth 2.0 (PKCE)</p>
+      </div>
+    </header>
+
+    <!-- Painel principal exibido simultaneamente ao redirecionamento LAN válido -->
+    <section id="panel-valid" class="hidden" aria-live="polite">
+      <div class="card">
+        <div class="status-banner status-redirecting">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Conectando à sua Fire TV na rede local...</span>
+        </div>
+        <p>
+          Enviando sua autorização automaticamente para
+          <strong id="auto-target-host"></strong>. Se a tela da TV atualizar,
+          você já pode fechar esta aba.
+        </p>
+        <a
+          id="retry-callback-link"
+          class="btn btn-secondary"
+          href="#"
+          rel="noreferrer noopener"
+        >
+          Tentar Redirecionamento Automático
+        </a>
+      </div>
+
+      <div class="card">
+        <h2>Bloqueado pelo navegador do celular?</h2>
+        <p>
+          Alguns navegadores móveis bloqueiam o salto automático de
+          <code>https://</code> para <code>http://</code> na rede Wi-Fi local.
+          Caso a TV ainda esteja aguardando, conclua manualmente em 2 passos:
+        </p>
+
+        <div class="divider"></div>
+
+        <span class="step-badge">Passo 1 — Copie seu código de autorização</span>
+        <div
+          id="auth-code-value"
+          class="code-box"
+          role="textbox"
+          aria-readonly="true"
+          aria-label="Código de autorização OAuth"
+        ></div>
+        <button id="copy-code-btn" type="button" class="btn btn-primary">
+          Copiar Código
+        </button>
+        <div id="copy-feedback" class="copy-feedback hidden" role="status"></div>
+
+        <div class="divider"></div>
+
+        <span class="step-badge">Passo 2 — Cole no endereço local da Fire TV</span>
+        <p>
+          Com o celular conectado ao <strong>mesmo Wi-Fi da Fire TV</strong>,
+          toque no endereço abaixo (ou digite-o no navegador) e cole o código copiado:
+        </p>
+        <a
+          id="manual-fallback-link"
+          class="btn btn-link-lan"
+          href="#"
+          rel="noreferrer noopener"
+        ></a>
+      </div>
+    </section>
+
+    <!-- Painel exibido quando o Google retorna ?error=... -->
+    <section id="panel-oauth-error" class="card hidden" role="alert">
+      <div class="status-banner status-error">
+        <span>Autorização não concluída no Google</span>
+      </div>
+      <p>
+        O Google informou que o login foi cancelado ou recusado. Nenhum dado foi
+        enviado. Volte para sua Fire TV e selecione
+        <strong>Gerar Novo QR Code</strong> ou explore o aplicativo em
+        <strong>Modo Demo</strong>.
+      </p>
+      <code id="oauth-error-detail" class="detail-pill"></code>
+    </section>
+
+    <!-- Painel exibido quando parâmetros são inválidos ou violam a proteção anti-open-redirect -->
+    <section id="panel-invalid" class="card hidden" role="alert">
+      <div class="status-banner status-error">
+        <span>Redirecionamento bloqueado por segurança</span>
+      </div>
+      <p id="invalid-reason-message">
+        Os parâmetros de retorno OAuth estão ausentes, malformados ou apontam
+        para um endereço fora da rede privada local (RFC 1918).
+      </p>
+      <code id="invalid-reason-code" class="detail-pill"></code>
+    </section>
+
+    <!-- Painel exibido ao abrir a URL pública da ponte diretamente sem parâmetros -->
+    <section id="panel-standby" class="card hidden">
+      <div class="status-banner status-standby">
+        <span>Ponte HTTPS OAuth pronta</span>
+      </div>
+      <p>
+        Esta página estática encaminha o retorno OAuth 2.0 (PKCE) exclusivamente
+        para dispositivos Fire TV em faixas IPv4 privadas RFC 1918
+        (<code>10.0.0.0/8</code>, <code>172.16.0.0/12</code> e
+        <code>192.168.0.0/16</code>) em portas altas (<code>1024–65535</code>).
+      </p>
+      <p>
+        Para autenticar sua conta Google Drive, escaneie o <strong>QR Code</strong>
+        exibido na tela da sua Fire TV.
+      </p>
+    </section>
+
+    <footer class="security-footer">
+      Proteção anti-open-redirect ativa • Escopo somente leitura • Sem armazenamento de credenciais
+    </footer>
+  </main>
+
+  <script>
+    (function (root) {
+      'use strict';
+
+      /**
+       * Strict decimal RFC 1918 private IPv4 validator:
+       * - 10.0.0.0/8      (10.0.0.0 – 10.255.255.255)
+       * - 172.16.0.0/12   (172.16.0.0 – 172.31.255.255)
+       * - 192.168.0.0/16  (192.168.0.0 – 192.168.255.255)
+       * Rejects leading zeros (octal SSRF), public IPs, loopback, link-local,
+       * CGNAT, IPv6, hostnames, ports, paths, and whitespace.
+       */
+      var RFC1918_IPV4_REGEX =
+        /^(?:10(?:\.(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])){3}|172\.(?:1[6-9]|2[0-9]|3[01])(?:\.(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])){2}|192\.168(?:\.(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])){2})$/;
+
+      /**
+       * Strict unprivileged TCP port regex matching integers 1024 through 65535
+       * with no leading zeros, signs, decimals, or whitespace.
+       */
+      var PORT_1024_TO_65535_REGEX =
+        /^(?:102[4-9]|10[3-9][0-9]|1[1-9][0-9]{2}|[2-9][0-9]{3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$/;
+
+      var BASE64URL_TOKEN_REGEX = /^[A-Za-z0-9_-]+={0,2}$/;
+      var CONTROL_OR_SPACE_REGEX = /[\u0000-\u001F\u007F\s]/;
+      var CONTROL_CHAR_REGEX = /[\u0000-\u001F\u007F]/;
+
+      function isValidRfc1918Ipv4(ip) {
+        return typeof ip === 'string' && RFC1918_IPV4_REGEX.test(ip);
+      }
+
+      function isValidPort(port) {
+        if (typeof port !== 'number' || !Number.isInteger(port)) {
+          return false;
+        }
+        if (port < 1024 || port > 65535) {
+          return false;
+        }
+        return PORT_1024_TO_65535_REGEX.test(String(port));
+      }
+
+      function isValidNonce(nonce) {
+        return (
+          typeof nonce === 'string' &&
+          nonce.length >= 1 &&
+          nonce.length <= 256 &&
+          !CONTROL_OR_SPACE_REGEX.test(nonce)
+        );
+      }
+
+      function decodeBase64UrlJson(encodedState) {
+        if (typeof encodedState !== 'string') {
+          return { ok: false, reason: 'state_ausente_ou_tipo_invalido' };
+        }
+        if (encodedState.length === 0 || encodedState.length > 2048) {
+          return { ok: false, reason: 'state_tamanho_invalido' };
+        }
+        if (!BASE64URL_TOKEN_REGEX.test(encodedState)) {
+          return { ok: false, reason: 'state_formato_base64url_invalido' };
+        }
+        if (encodedState.indexOf('=') !== -1 && encodedState.length % 4 !== 0) {
+          return { ok: false, reason: 'state_padding_base64url_invalido' };
+        }
+
+        var unpadded = encodedState.replace(/=+$/, '');
+        if (unpadded.length % 4 === 1) {
+          return { ok: false, reason: 'state_comprimento_base64url_invalido' };
+        }
+
+        var standardBase64 = unpadded.replace(/-/g, '+').replace(/_/g, '/');
+        var padCount = (4 - (standardBase64.length % 4)) % 4;
+        var paddedBase64 = standardBase64 + '='.repeat(padCount);
+
+        try {
+          var binary = atob(paddedBase64);
+          var bytes = new Uint8Array(binary.length);
+          for (var i = 0; i < binary.length; i += 1) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          var utf8Json = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+          var parsed = JSON.parse(utf8Json);
+          if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+            return { ok: false, reason: 'state_json_nao_objeto' };
+          }
+          return { ok: true, value: parsed };
+        } catch (_error) {
+          return { ok: false, reason: 'state_json_ou_utf8_invalido' };
+        }
+      }
+
+      function parseBridgeState(encodedState) {
+        var decoded = decodeBase64UrlJson(encodedState);
+        if (!decoded.ok) {
+          return decoded;
+        }
+
+        var payload = decoded.value;
+        var hasOwn = Object.prototype.hasOwnProperty;
+        var ip = hasOwn.call(payload, 'ip') ? payload.ip : undefined;
+        var port = hasOwn.call(payload, 'port') ? payload.port : undefined;
+        var nonce = hasOwn.call(payload, 'nonce') ? payload.nonce : undefined;
+
+        if (!isValidRfc1918Ipv4(ip)) {
+          return { ok: false, reason: 'ip_fora_da_faixa_privada_rfc1918' };
+        }
+        if (!isValidPort(port)) {
+          return { ok: false, reason: 'porta_fora_do_intervalo_1024_65535' };
+        }
+        if (!isValidNonce(nonce)) {
+          return { ok: false, reason: 'nonce_ausente_ou_invalido' };
+        }
+
+        return {
+          ok: true,
+          state: {
+            ip: ip,
+            port: port,
+            nonce: nonce
+          }
+        };
+      }
+
+      function verifySafeLanHttpUrl(rawUrl, expectedIp, expectedPort, expectedPathname) {
+        try {
+          var parsed = new URL(rawUrl);
+          return (
+            parsed.protocol === 'http:' &&
+            parsed.username === '' &&
+            parsed.password === '' &&
+            parsed.hostname === expectedIp &&
+            isValidRfc1918Ipv4(parsed.hostname) &&
+            parsed.port === String(expectedPort) &&
+            parsed.pathname === expectedPathname
+          );
+        } catch (_error) {
+          return false;
+        }
+      }
+
+      function evaluateOAuthCallback(searchString) {
+        var rawSearch = typeof searchString === 'string' ? searchString : '';
+        var params = new URLSearchParams(rawSearch);
+
+        var hasErrorParam = params.has('error');
+        var rawError = params.get('error');
+        var rawErrorDescription = params.get('error_description');
+        var rawCode = params.get('code');
+        var rawState = params.get('state');
+
+        if (hasErrorParam) {
+          var normalizedError =
+            rawError && rawError.trim().length > 0 ? rawError.trim() : 'erro_desconhecido';
+          var descriptionSuffix =
+            rawErrorDescription && rawErrorDescription.trim().length > 0
+              ? ' — ' + rawErrorDescription.trim()
+              : '';
+          return {
+            status: 'oauth_error',
+            errorDetail: 'error=' + normalizedError + descriptionSuffix
+          };
+        }
+
+        if (!params.has('code') && !params.has('state')) {
+          return { status: 'standby' };
+        }
+
+        if (
+          typeof rawCode !== 'string' ||
+          rawCode.trim().length === 0 ||
+          rawCode.length > 4096 ||
+          CONTROL_CHAR_REGEX.test(rawCode)
+        ) {
+          return {
+            status: 'invalid_request',
+            reason: 'code_ausente_ou_invalido',
+            message: 'O código de autorização OAuth (code) está ausente ou é inválido.'
+          };
+        }
+
+        if (typeof rawState !== 'string' || rawState.trim().length === 0) {
+          return {
+            status: 'invalid_request',
+            reason: 'state_ausente',
+            message: 'O parâmetro de segurança OAuth (state) não foi informado.'
+          };
+        }
+
+        var parsedState = parseBridgeState(rawState);
+        if (!parsedState.ok) {
+          return {
+            status: 'invalid_request',
+            reason: parsedState.reason,
+            message:
+              'Validação anti-open-redirect recusou o destino: apenas IPs privados RFC 1918 (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) e portas entre 1024 e 65535 são permitidos.'
+          };
+        }
+
+        var ip = parsedState.state.ip;
+        var port = parsedState.state.port;
+        var manualUrl = 'http://' + ip + ':' + String(port) + '/';
+        var callbackUrl =
+          'http://' +
+          ip +
+          ':' +
+          String(port) +
+          '/callback?code=' +
+          encodeURIComponent(rawCode) +
+          '&state=' +
+          encodeURIComponent(rawState);
+
+        if (
+          !verifySafeLanHttpUrl(manualUrl, ip, port, '/') ||
+          !verifySafeLanHttpUrl(callbackUrl, ip, port, '/callback')
+        ) {
+          return {
+            status: 'invalid_request',
+            reason: 'url_destino_invalida',
+            message: 'Falha na verificação estrutural da URL de callback local.'
+          };
+        }
+
+        return {
+          status: 'valid',
+          code: rawCode,
+          rawState: rawState,
+          ip: ip,
+          port: port,
+          nonce: parsedState.state.nonce,
+          manualUrl: manualUrl,
+          callbackUrl: callbackUrl
+        };
+      }
+
+      function copyTextWithFallback(doc, win, text) {
+        if (
+          win &&
+          win.navigator &&
+          win.navigator.clipboard &&
+          typeof win.navigator.clipboard.writeText === 'function'
+        ) {
+          return win.navigator.clipboard.writeText(text).then(
+            function () {
+              return true;
+            },
+            function () {
+              return legacyExecCommandCopy(doc, text);
+            }
+          );
+        }
+        return Promise.resolve(legacyExecCommandCopy(doc, text));
+      }
+
+      function legacyExecCommandCopy(doc, text) {
+        try {
+          if (!doc || !doc.body || typeof doc.createElement !== 'function') {
+            return false;
+          }
+          var textarea = doc.createElement('textarea');
+          textarea.value = text;
+          textarea.setAttribute('readonly', 'readonly');
+          textarea.style.position = 'fixed';
+          textarea.style.top = '-9999px';
+          textarea.style.opacity = '0';
+          doc.body.appendChild(textarea);
+          textarea.focus();
+          textarea.select();
+          var copied =
+            typeof doc.execCommand === 'function' ? Boolean(doc.execCommand('copy')) : false;
+          doc.body.removeChild(textarea);
+          return copied;
+        } catch (_err) {
+          return false;
+        }
+      }
+
+      function initBridgePage(win, customNavigate) {
+        var targetWindow = win || (typeof window !== 'undefined' ? window : null);
+        if (!targetWindow || !targetWindow.document) {
+          return null;
+        }
+
+        var doc = targetWindow.document;
+        var search = targetWindow.location ? targetWindow.location.search : '';
+        var evaluation = evaluateOAuthCallback(search);
+
+        var panelValid = doc.getElementById('panel-valid');
+        var panelOAuthError = doc.getElementById('panel-oauth-error');
+        var panelInvalid = doc.getElementById('panel-invalid');
+        var panelStandby = doc.getElementById('panel-standby');
+
+        var allPanels = [panelValid, panelOAuthError, panelInvalid, panelStandby];
+        for (var i = 0; i < allPanels.length; i += 1) {
+          if (allPanels[i]) {
+            allPanels[i].classList.add('hidden');
+          }
+        }
+
+        if (evaluation.status === 'valid') {
+          var hostLabel = doc.getElementById('auto-target-host');
+          var codeBox = doc.getElementById('auth-code-value');
+          var manualLink = doc.getElementById('manual-fallback-link');
+          var retryLink = doc.getElementById('retry-callback-link');
+          var copyBtn = doc.getElementById('copy-code-btn');
+          var copyFeedback = doc.getElementById('copy-feedback');
+
+          if (hostLabel) {
+            hostLabel.textContent = evaluation.ip + ':' + String(evaluation.port);
+          }
+          if (codeBox) {
+            codeBox.textContent = evaluation.code;
+          }
+          if (manualLink) {
+            manualLink.textContent = evaluation.manualUrl;
+            manualLink.setAttribute('href', evaluation.manualUrl);
+          }
+          if (retryLink) {
+            retryLink.setAttribute('href', evaluation.callbackUrl);
+          }
+          if (copyBtn) {
+            copyBtn.onclick = function () {
+              copyTextWithFallback(doc, targetWindow, evaluation.code).then(function (copied) {
+                if (!copyFeedback) {
+                  return;
+                }
+                copyFeedback.classList.remove('hidden');
+                if (copied) {
+                  copyFeedback.classList.remove('is-warning');
+                  copyFeedback.textContent =
+                    'Código copiado! Abra ' + evaluation.manualUrl + ' e cole na tela.';
+                } else {
+                  copyFeedback.classList.add('is-warning');
+                  copyFeedback.textContent =
+                    'Não foi possível copiar automaticamente. Toque e segure o código acima para copiar.';
+                }
+              });
+            };
+          }
+          if (panelValid) {
+            panelValid.classList.remove('hidden');
+          }
+
+          var navigate =
+            typeof customNavigate === 'function'
+              ? customNavigate
+              : function (destinationUrl) {
+                  targetWindow.location.assign(destinationUrl);
+                };
+          navigate(evaluation.callbackUrl);
+          return evaluation;
+        }
+
+        if (evaluation.status === 'oauth_error') {
+          var oauthErrorDetail = doc.getElementById('oauth-error-detail');
+          if (oauthErrorDetail) {
+            oauthErrorDetail.textContent = evaluation.errorDetail;
+          }
+          if (panelOAuthError) {
+            panelOAuthError.classList.remove('hidden');
+          }
+          return evaluation;
+        }
+
+        if (evaluation.status === 'invalid_request') {
+          var invalidMessage = doc.getElementById('invalid-reason-message');
+          var invalidCode = doc.getElementById('invalid-reason-code');
+          if (invalidMessage && evaluation.message) {
+            invalidMessage.textContent = evaluation.message;
+          }
+          if (invalidCode && evaluation.reason) {
+            invalidCode.textContent = 'motivo=' + evaluation.reason;
+          }
+          if (panelInvalid) {
+            panelInvalid.classList.remove('hidden');
+          }
+          return evaluation;
+        }
+
+        if (panelStandby) {
+          panelStandby.classList.remove('hidden');
+        }
+        return evaluation;
+      }
+
+      var api = Object.freeze({
+        RFC1918_IPV4_REGEX: RFC1918_IPV4_REGEX,
+        PORT_1024_TO_65535_REGEX: PORT_1024_TO_65535_REGEX,
+        isValidRfc1918Ipv4: isValidRfc1918Ipv4,
+        isValidPort: isValidPort,
+        isValidNonce: isValidNonce,
+        decodeBase64UrlJson: decodeBase64UrlJson,
+        parseBridgeState: parseBridgeState,
+        evaluateOAuthCallback: evaluateOAuthCallback,
+        initBridgePage: initBridgePage
+      });
+
+      if (root) {
+        root.FireTvOAuthBridge = api;
+      }
+
+      if (typeof window !== 'undefined' && window.document && !root.__OAUTH_BRIDGE_DISABLE_AUTO_INIT__) {
+        initBridgePage(window);
+      }
+    })(typeof globalThis !== 'undefined' ? globalThis : window);
+  </script>
+</body>
+</html>
